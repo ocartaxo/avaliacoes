@@ -2,17 +2,61 @@ spring:
   application:
     name: avaliacoes-ms
 
-  rabbitmq:
-    host: localhost
-    port: 5672
-    username: kofood
-    password: kofood
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kofood_avaliacoes}
+    username: ${DB_USERNAME:kofood}
+    password: ${DB_PASSWORD:kofood}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: 5000
 
-    listener:
-      simple:
-        retry:
-          enabled: true
-          maxAttempts: 4
-          initialInterval: 5000 # 5s
-          multiplier: 2
-          maxInterval: 60000 # 1min
+  jpa:
+    open-in-view: false
+    show-sql: ${JPA_SHOW_SQL:false}
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:us-east-1}
+      endpoint: ${AWS_ENDPOINT_OVERRIDE:http://localhost:4566}
+      credentials:
+        access-key: ${AWS_ACCESS_KEY_ID:test}
+        secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+      sqs:
+        enabled: ${SQS_LISTENER_ENABLED:true}
+
+server:
+  port: ${SERVER_PORT:8085}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    serviceUrl:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:8081/eureka/}
+  instance:
+    instance-id: ${spring.application.name}:${random.value}
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+kofood:
+  messaging:
+    reviews-payment-events-queue: ${REVIEWS_PAYMENT_EVENTS_QUEUE:kofood-reviews-payment-events-queue}
+    reviews-payment-events-queue-url: ${REVIEWS_PAYMENT_EVENTS_QUEUE_URL:http://localhost:4566/000000000000/kofood-reviews-payment-events-queue}
+    retry-base-delay-seconds: ${SQS_RETRY_BASE_DELAY_SECONDS:2}
+    retry-max-delay-seconds: ${SQS_RETRY_MAX_DELAY_SECONDS:60}
+    retry-max-jitter-seconds: ${SQS_RETRY_MAX_JITTER_SECONDS:2}
